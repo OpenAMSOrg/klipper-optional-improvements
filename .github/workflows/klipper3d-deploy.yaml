@@ -10,6 +10,10 @@ on:
       - .github/workflows/klipper3d-deploy.yaml
 jobs:
   deploy:
+    # This publishes the klipper3d.org site. A fork has no site to deploy
+    # and its token can not push gh-pages, so, like the other upstream
+    # bots, it runs only in Klipper3d/klipper.
+    if: github.repository == 'Klipper3d/klipper'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
