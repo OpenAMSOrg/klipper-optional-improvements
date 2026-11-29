@@ -1,7 +1,8 @@
 # Keep main merged with upstream Klipper. Once a day, or when run by hand,
 # merge Klipper3d/klipper master into main, run the same build test as
 # build-test.yaml on the result, and push the merge only if both succeed.
-# A conflict or a failed test leaves main as it was and opens an issue.
+# A conflict or a failed test leaves main as it was and opens an issue
+# that names the conflicting files or the failing test and its output.
 #
 # The built-in token can not push a merge that changes a file in
 # .github/workflows. For those, store a fine-grained token for this
@@ -44,6 +45,7 @@ jobs:
         upstream=$(git rev-parse FETCH_HEAD)
         short=$(git rev-parse --short=9 FETCH_HEAD)
         echo "upstream=$short" >> "$GITHUB_OUTPUT"
+        echo "main=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
         if git merge-base --is-ancestor "$upstream" HEAD; then
           echo "main already has upstream $short"
           echo "result=current" >> "$GITHUB_OUTPUT"
@@ -79,12 +81,22 @@ jobs:
     - name: Test
       id: test
       if: steps.merge.outputs.result == 'merged'
-      run: ./scripts/ci-build.sh 2>&1
+      run: |
+        set -o pipefail
+        ./scripts/ci-build.sh 2>&1 | tee "$RUNNER_TEMP/ci-build.log"
 
     - name: Push to main
       id: push
       if: steps.merge.outputs.result == 'merged'
-      run: git push origin HEAD:main
+      env:
+        WORKFLOWS: ${{ steps.merge.outputs.workflows }}
+        HAS_SYNC_TOKEN: ${{ secrets.SYNC_TOKEN != '' }}
+      run: |
+        if [ -n "$WORKFLOWS" ] && [ "$HAS_SYNC_TOKEN" != true ]; then
+          echo "::error::The merge changes $(echo $WORKFLOWS) and the SYNC_TOKEN secret is not set: the built-in token can not push changes to workflow files. Add SYNC_TOKEN (see the top of .github/workflows/upstream-sync.yaml) and run the workflow again."
+          exit 1
+        fi
+        git push origin HEAD:main
 
     - name: Report a problem
       if: failure() || steps.merge.outputs.result == 'conflict'
@@ -92,6 +104,7 @@ jobs:
         GH_TOKEN: ${{ github.token }}
         RESULT: ${{ steps.merge.outputs.result }}
         UPSTREAM: ${{ steps.merge.outputs.upstream }}
+        MAIN: ${{ steps.merge.outputs.main }}
         CONFLICTS: ${{ steps.merge.outputs.conflicts }}
         WORKFLOWS: ${{ steps.merge.outputs.workflows }}
         HAS_SYNC_TOKEN: ${{ secrets.SYNC_TOKEN != '' }}
@@ -109,7 +122,24 @@ jobs:
         main is unchanged. Merge it by hand (\`git fetch $UPSTREAM_URL $UPSTREAM_BRANCH\`, then \`git merge FETCH_HEAD\`), and say in the merge commit how each conflict was resolved, as earlier syncs do."
         elif [ "$TEST" = failure ]; then
           kind=test
-          body="Upstream Klipper $UPSTREAM merges into main without conflicts, but \`scripts/ci-build.sh\` fails on the result, so main is unchanged. The log is in the run below."
+          log="$RUNNER_TEMP/ci-build.log"
+          step=$(sed -n 's/^::group::=============== //p' "$log" 2>/dev/null | tail -n 1)
+          body="Upstream Klipper $UPSTREAM merges into main without conflicts, but \`scripts/ci-build.sh\` fails on the result in \"$step\", so main is unchanged. The end of its output:
+
+        \`\`\`
+        $(grep -v '^::' "$log" 2>/dev/null | tail -n 30)
+        \`\`\`"
+          # Pushes to main run build-test.yaml. If main failed it on its own,
+          # say so: then the cause is in main, not in upstream.
+          main_run=$(gh run list --workflow build-test.yaml --commit "$MAIN" \
+                       --json conclusion,url \
+                       --jq '.[] | select(.conclusion == "failure") | .url' \
+                     | head -n 1) || main_run=
+          if [ -n "$main_run" ]; then
+            body="$body
+
+        main ($MAIN) fails the build test on its own too ($main_run), so the cause is in main, not in upstream: fix main, and the next run merges upstream."
+          fi
         elif [ "$PUSH" = failure ]; then
           kind=push
           body="Upstream Klipper $UPSTREAM merges into main and the build test passes, but the push to main was refused, so main is unchanged."
