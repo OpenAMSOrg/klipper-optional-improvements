@@ -8,8 +8,9 @@
 Run it on the printer with Klipper's own Python (it has pyserial, which
 Katapult's flashtool needs), after updating Klipper:
 
-    ~/klippy-env/bin/python ~/klipper/scripts/update_mcus.py            # build, compare, ask, flash
-    ~/klippy-env/bin/python ~/klipper/scripts/update_mcus.py --dry-run  # build and compare only
+    ~/klippy-env/bin/python ~/klipper/scripts/update_mcus.py
+                         build, compare, ask, flash
+    ... --dry-run        build and compare only
     ... --yes            flash without asking
     ... --only mcu,ebb36 just these boards (names from the config file)
     ... --force          flash a board even when it already runs this version
@@ -29,11 +30,13 @@ What it does:
 The config file lists the boards, one section each:
 
     [settings]
-    katapult: ~/katapult                  # a Katapult checkout (scripts/flashtool.py)
+    # a Katapult checkout (with scripts/flashtool.py)
+    katapult: ~/katapult
     moonraker: http://127.0.0.1:7125
 
     [board octopus]
-    klipper_name: mcu                     # the Klipper [mcu <name>] it is ("mcu" for [mcu])
+    # the Klipper [mcu <name>] it is ("mcu" for [mcu])
+    klipper_name: mcu
     build_config: mcu_update/octopus.config   # relative to the config file
     flash: katapult_usb
     device: /dev/serial/by-id/usb-Klipper_stm32f446xx_...-if00
@@ -48,7 +51,7 @@ The config file lists the boards, one section each:
     [board host]                          # the Linux process MCU
     klipper_name: host
     build_config: mcu_update/host.config
-    flash: linux                          # `make flash`: sudo installs klipper_mcu
+    flash: linux                  # `make flash`: sudo installs klipper_mcu
 
 flash methods:
   katapult_usb  a USB board with Katapult: asks the running Klipper firmware
@@ -150,7 +153,8 @@ class Board:
         build_config = get("build_config")
         if not build_config:
             raise UpdateError("[board %s] needs build_config" % name)
-        self.build_config = (config_dir / os.path.expanduser(build_config)).resolve()
+        self.build_config = (
+            config_dir / os.path.expanduser(build_config)).resolve()
         self.flash = get("flash", "")
         if self.flash not in METHODS:
             raise UpdateError("[board %s] flash: must be one of %s"
@@ -164,8 +168,9 @@ class Board:
                 raise UpdateError("[board %s] katapult_usb needs device" % name)
             if not self.katapult_device:
                 if "usb-Klipper_" not in self.device:
-                    raise UpdateError("[board %s] give katapult_device: (device"
-                                      " is not a usb-Klipper_ by-id name)" % name)
+                    raise UpdateError(
+                        "[board %s] give katapult_device: (device"
+                        " is not a usb-Klipper_ by-id name)" % name)
                 self.katapult_device = self.device.replace(
                     "usb-Klipper_", "usb-katapult_")
         if self.flash == "katapult_can" and not self.uuid:
@@ -186,12 +191,14 @@ def make(board, *targets, log=None):
            "KCONFIG_CONFIG=%s" % (board.out / "config"),
            "OUT=%s/" % board.out] + list(targets)
     with open(log, "a") if log else open(os.devnull, "w") as out:
-        return subprocess.run(cmd, stdout=out, stderr=subprocess.STDOUT).returncode
+        return subprocess.run(cmd, stdout=out,
+                              stderr=subprocess.STDOUT).returncode
 
 
 def build(board, jobs):
     if not board.build_config.is_file():
-        raise UpdateError("%s: no build config at %s" % (board.name, board.build_config))
+        raise UpdateError("%s: no build config at %s"
+                          % (board.name, board.build_config))
     if board.out.exists():
         shutil.rmtree(board.out)
     board.out.mkdir(parents=True)
@@ -210,7 +217,8 @@ def build(board, jobs):
     board.mcu = (info.get("config") or {}).get("MCU")
     say("  %-8s built %s for %s%s" % (
         board.name, board.version, board.mcu,
-        ("; new options at their defaults: " + ", ".join(added)) if added else ""))
+        ("; new options at their defaults: " + ", ".join(added))
+        if added else ""))
 
 
 def _options(path):
@@ -219,7 +227,8 @@ def _options(path):
 
 
 def toolchain_ok(boards):
-    if any(b.flash != "linux" for b in boards) and not shutil.which("arm-none-eabi-gcc"):
+    if (any(b.flash != "linux" for b in boards)
+            and not shutil.which("arm-none-eabi-gcc")):
         raise UpdateError(
             "arm-none-eabi-gcc is not installed. Install it once with:\n"
             "    sudo apt install gcc-arm-none-eabi binutils-arm-none-eabi"
@@ -248,17 +257,21 @@ def wait_for(path, seconds):
 
 def flash_usb(board, katapult):
     if board.mcu and board.mcu not in board.device:
-        raise UpdateError("%s: the device %s does not name %s; refusing to flash it"
+        raise UpdateError("%s: the device %s does not name %s;"
+                          " refusing to flash it"
                           % (board.name, board.device, board.mcu))
     if not os.path.exists(board.katapult_device):
         if not os.path.exists(board.device):
             raise UpdateError("%s: neither %s nor %s is present"
-                              % (board.name, board.device, board.katapult_device))
+                              % (board.name, board.device,
+                                 board.katapult_device))
         rc, out = flashtool(katapult, ["-d", board.device, "-r"], timeout=60)
         if not wait_for(board.katapult_device, 15):
-            raise UpdateError("%s: no Katapult device after the bootloader request"
-                              " (is Katapult installed?)\n%s" % (board.name, out.strip()))
-    rc, out = flashtool(katapult, ["-d", board.katapult_device, "-f", str(board.binary)])
+            raise UpdateError("%s: no Katapult device after the bootloader"
+                              " request (is Katapult installed?)\n%s"
+                              % (board.name, out.strip()))
+    rc, out = flashtool(katapult, ["-d", board.katapult_device,
+                                   "-f", str(board.binary)])
     _check_flash(board, rc, out)
     if not wait_for(board.device, 20):
         raise UpdateError("%s: did not come back as %s after flashing"
@@ -289,7 +302,8 @@ def _check_flash(board, rc, out):
 
 def load_config(path):
     if not path.is_file():
-        raise UpdateError("no config at %s (see the top of %s)" % (path, __file__))
+        raise UpdateError("no config at %s (see the top of %s)"
+                          % (path, __file__))
     cp = configparser.ConfigParser(inline_comment_prefixes=("#", ";"))
     cp.read(path)
     settings = cp["settings"] if cp.has_section("settings") else {}
@@ -306,7 +320,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     ap.add_argument("--only", help="comma-separated board names")
-    ap.add_argument("--dry-run", action="store_true", help="build and compare only")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="build and compare only")
     ap.add_argument("--force", action="store_true",
                     help="flash boards that already run the built version")
     ap.add_argument("--yes", action="store_true", help="do not ask")
@@ -332,12 +347,13 @@ def main(argv=None):
                                               for b in boards])
         print_state = (status.get("print_stats") or {}).get("state")
         if print_state in BUSY_STATES:
-            raise UpdateError("the printer is %s; update the MCUs when it is idle"
-                              % print_state)
+            raise UpdateError("the printer is %s; update the MCUs when it"
+                              " is idle" % print_state)
     else:
         say("Klipper is %s: the boards' running versions are unknown" % state)
     for b in boards:
-        b.running = (status.get(object_name(b.klipper_name)) or {}).get("mcu_version")
+        b.running = (status.get(object_name(b.klipper_name))
+                     or {}).get("mcu_version")
 
     say("Klipper %s" % subprocess.run(
         ["git", "-C", str(KLIPPER_DIR), "describe", "--always", "--tags",
@@ -393,7 +409,8 @@ def main(argv=None):
     for b in boards:
         now = (status.get(object_name(b.klipper_name)) or {}).get("mcu_version")
         ok = now == b.version
-        say("  %-8s %s%s" % (b.name, now, "" if ok else "   (expected %s)" % b.version))
+        say("  %-8s %s%s" % (b.name, now,
+                             "" if ok else "   (expected %s)" % b.version))
         if not ok:
             bad.append(b.name)
     if bad:

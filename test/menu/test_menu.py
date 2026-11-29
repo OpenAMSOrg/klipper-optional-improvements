@@ -171,14 +171,16 @@ class Printer:
         self.objects["virtual_sdcard"] = SDCard(["a.gcode", "b.gcode"])
         self.objects["toolhead"] = Status(
             homed_axes="xyz", position=Coord(0., 0., 10., 0.),
-            axis_minimum=Coord(0., 0., 0., 0.), axis_maximum=Coord(300., 300., 300., 0.))
+            axis_minimum=Coord(0., 0., 0., 0.),
+            axis_maximum=Coord(300., 300., 300., 0.))
         self.objects["flags"] = Status(a=True, b=True, c=True,
                                        boom={"value": {"deeper": True}})
         self.objects["heaters"] = Status(available_heaters=["extruder"])
         self.objects["extruder"] = Status(temperature=20., target=0.)
         self.objects["fan"] = Status(speed=0.)
         self.objects["gcode_move"] = Status(
-            gcode_position=Coord(10., 10., 10., 0.), homing_origin=Coord(0., 0., 0., 0.),
+            gcode_position=Coord(10., 10., 10., 0.),
+            homing_origin=Coord(0., 0., 0., 0.),
             speed_factor=1., extrude_factor=1.)
 
     def get_reactor(self):
@@ -390,7 +392,7 @@ class FileClickTests(unittest.TestCase):
         self.assertEqual(b.scripts, ['SDCARD_PRINT_FILE FILENAME="b.gcode"'])
         self.assertFalse(b.menu.is_running())
 
-    def test_print_it_refuses_at_the_click_when_a_print_was_paused_meanwhile(self):
+    def test_print_it_refuses_at_the_click_when_paused_meanwhile(self):
         b = Bench()
         b.open("Files", "a.gcode")
         b.select("Print it")
@@ -482,7 +484,8 @@ class LiveRowsTests(unittest.TestCase):
                 b.redraw()          # must not raise out of the timer
         failures = [r for r in logs.records
                     if "an enable template failed" in r.getMessage()]
-        self.assertEqual(len(failures), 1, [r.getMessage() for r in logs.records])
+        self.assertEqual(len(failures), 1,
+                         [r.getMessage() for r in logs.records])
         self.assertFalse([r for r in logs.records
                           if "Error evaluating" in r.getMessage()])
         # The previous rows and cursor stay.

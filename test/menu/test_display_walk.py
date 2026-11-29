@@ -18,7 +18,8 @@
 # counter-clockwise up. Bench.turn() counts physical clockwise detents.
 #
 # Run (from the top of the tree, with the Python Klipper runs on):
-#   ~/klippy-env/bin/python -m unittest discover -s test/menu -p 'test_display_walk.py' -v
+#   ~/klippy-env/bin/python -m unittest discover -s test/menu \
+#       -p 'test_display_walk.py' -v
 #   ~/klippy-env/bin/python test/menu/test_display_walk.py --show
 #
 # Configs (defaults are the fixtures next to this file):
@@ -418,11 +419,13 @@ class Printer:
         self.objects["virtual_sdcard"] = SDCard(files)
         self.objects["toolhead"] = Status(
             homed_axes="xyz", position=Coord(175., 175., 10., 0.),
-            axis_minimum=Coord(0., 0., 0., 0.), axis_maximum=Coord(350., 350., 340., 0.),
+            axis_minimum=Coord(0., 0., 0., 0.),
+            axis_maximum=Coord(350., 350., 340., 0.),
             extruder="extruder", estimated_print_time=0.)
         self.objects["gcode_move"] = Status(
             speed_factor=1., extrude_factor=1.,
-            homing_origin=Coord(0., 0., 0., 0.), gcode_position=Coord(175., 175., 10., 0.))
+            homing_origin=Coord(0., 0., 0., 0.),
+            gcode_position=Coord(175., 175., 10., 0.))
         self.objects["extruder"] = Status(temperature=24., target=0.,
                                           can_extrude=False)
         self.objects["heater_bed"] = Status(temperature=23., target=0.)
@@ -477,7 +480,8 @@ class Printer:
         word = line.split()[0]
         if word == "SDCARD_PRINT_FILE":
             name = re.search(r'FILENAME="([^"]*)"', line).group(1)
-            self.objects["virtual_sdcard"].values["file_path"] = "/gcodes/" + name
+            sdcard = self.objects["virtual_sdcard"]
+            sdcard.values["file_path"] = "/gcodes/" + name
             self.objects["print_stats"].values["filename"] = name
             self.state("printing")
         elif word == "PAUSE":
@@ -748,9 +752,10 @@ class WalkTests(unittest.TestCase):
         gate closed, so "Yes, restart" is not one click away."""
         b = self.b
         b.printer.objects["configfile"].values["save_config_pending"] = True
-        for path, yes in ((("Setup", "Restart", "Restart FW"), "Yes, restart"),
-                          (("Setup", "Restart", "Restart host"), "Yes, restart"),
-                          (("Setup", "Save config"), "Save & restart")):
+        for path, yes in (
+                (("Setup", "Restart", "Restart FW"), "Yes, restart"),
+                (("Setup", "Restart", "Restart host"), "Yes, restart"),
+                (("Setup", "Save config"), "Save & restart")):
             b.printer.state("standby")
             self.open_main()
             for entry in path:
