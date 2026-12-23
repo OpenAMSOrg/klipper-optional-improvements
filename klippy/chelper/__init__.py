@@ -21,7 +21,7 @@ SOURCE_FILES = [
     'itersolve.c', 'trapq.c', 'pollreactor.c', 'msgblock.c', 'trdispatch.c',
     'kin_cartesian.c', 'kin_delta.c', 'kin_deltesian.c', 'kin_polar.c',
     'kin_rotary_delta.c', 'kin_winch.c',
-    'kin_extruder.c', 'kin_shaper.c', 'kin_idex.c',
+    'kin_extruder.c', 'kin_shaper.c', 'kin_idex.c', 'kin_z_jerk.c',
 ]
 DEST_LIB = "c_helper.so"
 OTHER_FILES = [
@@ -171,6 +171,15 @@ defs_kin_shaper = """
     struct stepper_kinematics * input_shaper_alloc(void);
 """
 
+defs_kin_z_jerk = """
+    struct stepper_kinematics * z_jerk_alloc(void);
+    int z_jerk_set_sk(struct stepper_kinematics *sk
+        , struct stepper_kinematics *orig_sk);
+    void z_jerk_set_half_time(struct stepper_kinematics *sk
+        , double half_time);
+    void z_jerk_set_bypass(struct stepper_kinematics *sk, int bypass);
+"""
+
 defs_kin_idex = """
     void dual_carriage_set_sk(struct stepper_kinematics *sk
         , struct stepper_kinematics *orig_sk);
@@ -238,7 +247,7 @@ defs_all = [
     defs_steppersync, defs_itersolve, defs_trapq, defs_trdispatch,
     defs_kin_cartesian, defs_kin_delta,
     defs_kin_deltesian, defs_kin_polar, defs_kin_rotary_delta, defs_kin_winch,
-    defs_kin_extruder, defs_kin_shaper, defs_kin_idex,
+    defs_kin_extruder, defs_kin_shaper, defs_kin_idex, defs_kin_z_jerk,
 ]
 
 # Update filenames to an absolute path

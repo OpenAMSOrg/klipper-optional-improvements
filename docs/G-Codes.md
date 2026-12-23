@@ -1685,6 +1685,14 @@ printer config file. See the
 [printer config section](Config_Reference.md#printer) for a
 description of each parameter.
 
+#### SET_Z_JERK_LIMIT
+`SET_Z_JERK_LIMIT [MAX_Z_JERK=<value>]`: Change the jerk limit of Z
+moves until the next restart. A value of 0 disables it. Without a
+parameter the command reports the current limit and the resulting
+smoothing time (in seconds). This command is only available if
+`max_z_jerk` is set in the
+[printer config section](Config_Reference.md#printer).
+
 ### [tuning_tower]
 
 The tuning_tower module is automatically loaded.

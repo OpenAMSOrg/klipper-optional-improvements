@@ -219,8 +219,11 @@ shaper_note_generation_time(struct input_shaper *is)
         post_active = -sz->pulses[0].t > post_active
             ? -sz->pulses[0].t : post_active;
     }
-    is->sk.gen_steps_pre_active = pre_active;
-    is->sk.gen_steps_post_active = post_active;
+    // The original kinematics may need a window of its own (see kin_z_jerk.c)
+    is->sk.gen_steps_pre_active = pre_active
+        + is->orig_sk->gen_steps_pre_active;
+    is->sk.gen_steps_post_active = post_active
+        + is->orig_sk->gen_steps_post_active;
 }
 
 void __visible

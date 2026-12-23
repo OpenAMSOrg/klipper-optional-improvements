@@ -679,6 +679,15 @@ object is always available):
 - `state_message`: A human readable string giving additional context
   on the current Klipper state.
 
+## z_jerk
+
+The following information is available in the `z_jerk` object (this
+object is always available):
+- `max_z_jerk`: The current jerk limit of Z moves (in mm/s^3), or 0 if
+  there is none.
+- `smooth_time`: The time (in seconds) that Z moves are averaged over
+  to stay below that limit.
+
 ## z_thermal_adjust
 
 The following information is available in the `z_thermal_adjust` object (this

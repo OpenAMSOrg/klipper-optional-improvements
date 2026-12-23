@@ -1,0 +1,31 @@
+# Test case for the max_z_jerk option of the printer section
+CONFIG z_jerk.cfg
+DICTIONARY atmega2560.dict
+
+G28
+G1 Z5 X10 Y10 F6000
+
+# Z hops around travel moves, and moves of all axes together
+G91
+G1 Z0.4 F1200
+G1 X30 F9000
+G1 Z-0.4 F1200
+G1 X5 Y5 Z0.2 F3000
+G1 X-5 Y-5 Z-0.2 F3000
+G90
+
+# Changes at run-time, also of the input shaper around it
+SET_Z_JERK_LIMIT
+SET_Z_JERK_LIMIT MAX_Z_JERK=0
+G1 Z6 F1200
+SET_Z_JERK_LIMIT MAX_Z_JERK=20000
+G1 Z5 F1200
+SET_INPUT_SHAPER SHAPER_FREQ_X=50
+G1 Z6 X20 F1200
+FORCE_MOVE STEPPER=stepper_z1 DISTANCE=1 VELOCITY=5
+G1 Z5 F1200
+
+# Homing again after moves that were smoothed
+G28 Z
+G1 Z5 F1200
+M400

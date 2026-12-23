@@ -693,6 +693,7 @@ def add_printer_objects(config):
     kinematics.extruder.add_printer_objects(config)
     # Load some default modules
     modules = ["gcode_move", "homing", "idle_timeout", "statistics",
-               "manual_probe", "tuning_tower", "garbage_collection"]
+               "manual_probe", "tuning_tower", "garbage_collection",
+               "z_jerk"]
     for module_name in modules:
         printer.load_object(config, module_name)

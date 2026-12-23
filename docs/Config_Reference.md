@@ -126,6 +126,22 @@ max_accel:
 #   decelerate to zero at each corner. The value specified here may be
 #   changed at runtime using the SET_VELOCITY_LIMIT command. The
 #   default is 5mm/s.
+#max_z_jerk: 0
+#   Limit the jerk (in mm/s^3) of Z moves. The acceleration then ramps
+#   up and down instead of changing in an instant, which makes short Z
+#   moves (such as a Z hop) smoother and quieter. This is done by
+#   averaging the position of the Z steppers over a short time, which
+#   is calculated from this value, max_z_accel, and
+#   square_corner_velocity. The look-ahead queue does not know about
+#   it: a Z move starts half of that time early and ends half of it
+#   late, so its start and end overlap with the neighbouring moves.
+#   For example, with a max_z_accel of 350 a max_z_jerk of 40000
+#   results in 35ms. Values that would need more than 100ms are
+#   rejected. Homing and probing moves are not smoothed. This needs Z
+#   steppers that move only the Z axis (it is not available on delta
+#   and corexz printers). Do not use it together with an input shaper
+#   on the Z axis. The value may be changed at runtime using the
+#   SET_Z_JERK_LIMIT command. The default is 0, which disables it.
 ```
 
 ### [stepper]

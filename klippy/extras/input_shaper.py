@@ -108,6 +108,8 @@ class InputShaper:
         self.printer.register_event_handler("klippy:connect", self.connect)
         self.printer.register_event_handler("dual_carriage:update_kinematics",
                                             self._update_kinematics)
+        self.printer.register_event_handler("z_jerk:update_kinematics",
+                                            self._update_kinematics)
         self.toolhead = None
         self.shapers = [AxisInputShaper('x', config),
                         AxisInputShaper('y', config),
