@@ -465,6 +465,19 @@ is defined):
 - `last_z_result`: This value is deprecated; it will be removed in the
   near future.
 
+## probe_accuracy
+
+The following information is available in the `probe_accuracy` object
+(this object is available if a probe is defined). It contains the
+results of the last successful `PROBE_ACCURACY` command. Note, if this
+is used in a macro, due to the order of template expansion, the
+`PROBE_ACCURACY` command must be run prior to the macro containing
+this reference.
+- `samples`: A list with the result of each probe sample (empty if the
+  command has not been run). Each result is encoded as a
+  [coordinate](#accessing-coordinates) using the same convention as
+  `probe.last_probe_position`.
+
 ## pwm_cycle_time
 
 The following information is available in
@@ -542,15 +555,25 @@ The following information is available in
 
 [bme280 config_section_name](Config_Reference.md#bmp180bmp280bme280bmp388bme680-temperature-sensor),
 [htu21d config_section_name](Config_Reference.md#htu21d-sensor),
+[sgp40 config_section_name](Config_Reference.md#sgp40-sensor),
 [sht3x config_section_name](Config_Reference.md#sht3x-sensor),
 [lm75 config_section_name](Config_Reference.md#lm75-temperature-sensor),
 [temperature_host config_section_name](Config_Reference.md#host-temperature-sensor)
 and
 [temperature_combined config_section_name](Config_Reference.md#combined-temperature-sensor)
 objects:
-- `temperature`: The last read temperature from the sensor.
+- `temperature`: The last read temperature from the sensor (on sgp40
+  sensors, this is the reference temperature used for compensation).
 - `humidity`, `pressure`, `gas`: The last read values from the sensor
   (only on bme280, htu21d, sht3x and lm75 sensors).
+- `humidity`: On sgp40 sensors, the reference or estimated humidity
+  used for compensation.
+- `volatile_organic_compounds`: The last VOC index, a unitless value
+  from 1 to 500 where 100 is the average of the last hours (0 during
+  the 45 second warmup) (only on sgp40 sensors).
+- `raw_signal`: The last unprocessed sensor signal in ticks, used to
+  calculate the VOC index. It is uncalibrated and differs between
+  sensors (only on sgp40 sensors).
 
 ## temperature_fan
 
